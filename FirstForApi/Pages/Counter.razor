@@ -1,0 +1,129 @@
+﻿@page "/registration"
+@using FirstForApi.ApiRequests
+@using FirstForApi.ApiRequests.Model
+@using FirstForApi.ApiRequests.Services
+@inject NavigationManager Nav
+
+<PageTitle>Counter</PageTitle>
+
+<div class="bw-wrapper">
+    <div class="bw-card">
+        <PageTitle>Register</PageTitle>
+        <h1>Register</h1>
+
+        <input class="bw-input" placeholder="Email"  @bind="reg.Email"/>
+        <input class="bw-input" placeholder="Name" @bind="reg.Name" />
+        <input class="bw-input" placeholder="Description" @bind="reg.Description" />
+        <input class="bw-input" placeholder="Password" type="password" @bind="reg.Password" />
+        <p>@msg</p>
+        <button class="bw-btn" type="button" @onclick="Registration">Зарегистрироваться</button>
+        <div class="register-link">
+            <p>Don't have an account? <a href="login" class="bw-link-bold">Register</a></p>
+        </div>
+    </div>
+</div>
+
+<style>
+   
+    .bw-wrapper {
+        font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        background-color: #f4f4f4; 
+        color: #000;
+    }
+
+    .bw-card {
+        background: #fff;
+        border: 2px solid #000;
+        padding: 2.5rem;
+        width: 100%;
+        max-width: 400px;
+        box-shadow: 8px 8px 0px #000; 
+    }
+
+        .bw-card h1 {
+            margin-top: 0;
+            margin-bottom: 2rem;
+            font-size: 2rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border-bottom: 2px solid #000;
+            padding-bottom: 10px;
+            display: inline-block;
+        }
+    .bw-input {
+        display: block;
+        width: 100%;
+        padding: 12px;
+        margin-bottom: 1.5rem;
+        border: 1px solid #000;
+        background: #fff;
+        font-size: 1rem;
+        box-sizing: border-box; 
+        transition: all 0.2s ease;
+    }
+
+        .bw-input:focus {
+            outline: none;
+            background: #000;
+            color: #fff;
+            border-color: #000;
+        }
+
+        .bw-input::placeholder {
+            color: #666;
+        }
+
+        .bw-input:focus::placeholder {
+            color: #ccc;
+        }
+
+    .bw-btn {
+        width: 100%;
+        padding: 15px;
+        background: #000;
+        color: #fff;
+        border: none;
+        font-size: 1rem;
+        font-weight: bold;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+        .bw-btn:hover {
+            background: #fff;
+            color: #000;
+            border: 2px solid #000;
+        }
+</style>
+
+@code {
+    [Inject] private ApiRequest apiRequests { get; set; }
+    [Inject] private UserService userService { get; set; }
+
+    private AddNewUserRequest reg = new AddNewUserRequest();
+    private string msg = "";
+
+
+
+    private async Task Registration()
+    {
+        msg = " ";
+        reg.Role_id = 2;
+        var resu = await apiRequests.RegistrationAsync(reg);
+
+        if (resu != null && resu.status)
+        {
+            msg = "Success";
+            Nav.NavigateTo("/");
+        }
+        else
+        {
+            msg = "Noo";
+        }
+    }
+}

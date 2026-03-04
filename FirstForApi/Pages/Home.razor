@@ -1,0 +1,225 @@
+﻿@using FirstForApi.ApiRequests
+@using FirstForApi.ApiRequests.Model
+@using FirstForApi.ApiRequests.Services
+@inject NavigationManager Nav
+@page "/"
+
+<PageTitle>Authorization</PageTitle>
+
+<div class="bw-wrapper">
+    <div class="bw-card">
+        <h1>Authorization</h1>
+
+        <form>
+            <div class="form-group">
+                <label for="login">Login</label>
+                <input type="text" id="login" placeholder="Enter your login" class="bw-input" @bind="loginDto.Email"/>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" placeholder="Enter your password" class="bw-input" @bind="loginDto.Password"/>
+            </div>
+
+            <div class="form-options">
+                <label class="checkbox-label">
+                    <input type="checkbox" class="bw-checkbox" />
+                    <span>Remember me</span>
+                </label>
+                <a href="#" class="bw-link">Forgot password?</a>
+            </div>
+
+            <p class="msg-text">@msg</p>
+
+            <button type="button" class="bw-btn" @onclick="Login">Sign In</button>
+        </form>
+
+        <div class="register-link">
+            <p>Don't have an account? <a href="registration" class="bw-link-bold">Register</a></p>
+        </div>
+    </div>
+</div>
+
+<style>
+    .bw-wrapper {
+        font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        background-color: #f4f4f4;
+        color: #000;
+        padding: 20px;
+        box-sizing: border-box;
+    }
+
+    .bw-card {
+        background: #fff;
+        border: 2px solid #000;
+        padding: 2.5rem;
+        width: 100%;
+        max-width: 400px;
+        box-shadow: 8px 8px 0px #000;
+        display: flex;
+        flex-direction: column;
+    }
+
+        .bw-card h1 {
+            margin: 0 0 2rem 0;
+            font-size: 2rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border-bottom: 2px solid #000;
+            padding-bottom: 10px;
+            text-align: left;
+        }
+
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+        }
+
+    .bw-input {
+        display: block;
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #000;
+        background: #fff;
+        font-size: 1rem;
+        box-sizing: border-box;
+        transition: all 0.2s ease;
+        border-radius: 0; 
+    }
+
+        .bw-input:focus {
+            outline: none;
+            background: #000;
+            color: #fff;
+            border-color: #000;
+        }
+
+        .bw-input::placeholder {
+            color: #666;
+        }
+
+        .bw-input:focus::placeholder {
+            color: #ccc;
+        }
+
+    .form-options {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 25px;
+        font-size: 0.9rem;
+    }
+
+    .checkbox-label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+    }
+
+    .bw-checkbox {
+        accent-color: #000; 
+        width: 16px;
+        height: 16px;
+        cursor: pointer;
+    }
+
+    .bw-link {
+        color: #000;
+        text-decoration: underline;
+        text-decoration-thickness: 1px;
+    }
+
+        .bw-link:hover {
+            background: #000;
+            color: #fff;
+            text-decoration: none;
+        }
+
+    .bw-link-bold {
+        color: #000;
+        font-weight: bold;
+        text-decoration: underline;
+    }
+
+        .bw-link-bold:hover {
+            background: #000;
+            color: #fff;
+            text-decoration: none;
+        }
+
+    .msg-text {
+        font-size: 0.9rem;
+        color: #d00;
+        margin-bottom: 15px;
+        min-height: 20px;
+    }
+
+    .bw-btn {
+        width: 100%;
+        padding: 15px;
+        background: #000;
+        color: #fff;
+        border: 2px solid #000;
+        font-size: 1rem;
+        font-weight: bold;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        border-radius: 0;
+    }
+
+        .bw-btn:hover {
+            background: #fff;
+            color: #000;
+        }
+
+    .register-link {
+        margin-top: 25px;
+        text-align: center;
+        border-top: 1px solid #eee;
+        padding-top: 20px;
+        font-size: 0.9rem;
+    }
+</style>
+
+@code {
+    private Login loginDto = new Login();
+    private string msg = " ";
+    [Inject] private ApiRequest apiRequest { get; set; }
+    [Inject] private UserService userService { get; set; }
+
+    public async Task Login()
+    {
+        var login = await apiRequest.Authorize(loginDto);
+        if (login.status && login.user != null)
+        {
+            userService.CurrenrUser = login.user;
+            if (userService.IsAdmin)
+            {
+                Nav.NavigateTo("registration");
+                msg = "If";
+            }
+            else
+            {
+                Nav.NavigateTo("registration");
+                msg = "else";
+            }
+        }
+        else
+        {
+            msg = "Invalid credentials";
+        }
+    }
+}
