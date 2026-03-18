@@ -1,0 +1,231 @@
+﻿@page "/profile"
+@using FirstForApi.ApiRequests
+@using FirstForApi.ApiRequests.Model
+@using FirstForApi.ApiRequests.Services
+
+@inject NavigationManager Nav
+
+<PageTitle>Profile</PageTitle>
+
+<style>
+    .bw-wrapper {
+        font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        background-color: #f4f4f4;
+        color: #000;
+        padding: 20px;
+        box-sizing: border-box;
+    }
+
+    .bw-card {
+        background: #fff;
+        border: 2px solid #000;
+        padding: 2.5rem;
+        width: 100%;
+        max-width: 500px;
+        box-shadow: 8px 8px 0px #000;
+        display: flex;
+        flex-direction: column;
+    }
+
+        .bw-card h1 {
+            margin: 0 0 2rem 0;
+            font-size: 2rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border-bottom: 2px solid #000;
+            padding-bottom: 10px;
+            text-align: left;
+        }
+
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+    .bw-input {
+        display: block;
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #000;
+        background: #fff;
+        font-size: 1rem;
+        box-sizing: border-box;
+        transition: all 0.2s ease;
+        border-radius: 0;
+        font-family: inherit;
+    }
+
+        .bw-input:focus {
+            outline: none;
+            background: #000;
+            color: #fff;
+            border-color: #000;
+        }
+
+        .bw-input::placeholder {
+            color: #666;
+        }
+
+        .bw-input:focus::placeholder {
+            color: #ccc;
+        }
+
+        .bw-input:disabled {
+            background: #f4f4f4;
+            color: #666;
+            cursor: not-allowed;
+        }
+
+    .button-group {
+        display: flex;
+        gap: 15px;
+        margin-top: 25px;
+    }
+
+    .bw-btn {
+        flex: 1;
+        padding: 15px;
+        background: #000;
+        color: #fff;
+        border: 2px solid #000;
+        font-size: 1rem;
+        font-weight: bold;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        border-radius: 0;
+        text-align: center;
+    }
+
+        .bw-btn:hover {
+            background: #fff;
+            color: #000;
+        }
+
+    .bw-btn-danger {
+        background: #fff;
+        color: #000;
+        border: 2px solid #000;
+    }
+
+        .bw-btn-danger:hover {
+            background: #000;
+            color: #fff;
+        }
+
+    .msg-text {
+        font-size: 0.9rem;
+        margin-bottom: 15px;
+        min-height: 20px;
+        font-weight: bold;
+    }
+
+    .msg-success {
+        color: #000;
+    }
+
+    .msg-error {
+        color: #d00;
+    }
+
+    .profile-info {
+        background: #f9f9f9;
+        border: 1px solid #000;
+        padding: 15px;
+        margin-bottom: 20px;
+    }
+
+        .profile-info p {
+            margin: 0 0 10px 0;
+            font-size: 0.9rem;
+        }
+
+            .profile-info p:last-child {
+                margin: 0;
+            }
+</style>
+
+<div class="bw-wrapper">
+    <a href="movies">К фильмам</a>
+    <div class="bw-card">
+        <h1>Профиль</h1>
+
+       
+
+        <div class="profile-info">
+            <p><b>ID:</b> @userService.CurrenrUser.id_User</p>
+            <p><b>Role:</b> @userService.CurrenrUser.Role_Id</p>
+        </div>
+
+        <div class="form-group">
+            <label>Name</label>
+            <input class="bw-input" @bind="userService.CurrenrUser.Name" placeholder="Ваше имя" />
+        </div>
+
+        <div class="form-group">
+            <label>Email</label>
+            <input class="bw-input" @bind="userService.CurrenrUser.Email" placeholder="Email" />
+        </div>
+
+        <div class="form-group">
+            <label>Description</label>
+            <input class="bw-input" @bind="userService.CurrenrUser.Description" placeholder="О себе" />
+        </div>
+
+        <div class="form-group">
+            <label>Password</label>
+            <input class="bw-input" type="password" @bind="userService.CurrenrUser.Password" placeholder="Новый пароль" />
+        </div>
+
+        <div class="button-group">
+            <button class="bw-btn" type="button" @onclick="Save">Сохранить</button>
+            <button class="bw-btn bw-btn-danger" @onclick="Logout">Выйти</button>
+        </div>
+    </div>
+</div>
+
+
+
+@code {
+    [Inject] private ApiRequest apiRequest { get; set; }
+    [Inject] private UserService userService { get; set; }
+    private UpdateUserRequest updateUser = new UpdateUserRequest();
+    protected override void OnInitialized()
+    {
+        if (userService.CurrenrUser == null)
+            Nav.NavigateTo("/login");
+
+    }
+    private async Task Save()
+    {
+        updateUser.id_User = userService.CurrenrUser.id_User;
+        updateUser.Name = userService.CurrenrUser.Name;
+        updateUser.Email = userService.CurrenrUser.Email;
+        updateUser.Description = userService.CurrenrUser.Description;
+        updateUser.Password = userService.CurrenrUser.Password;
+        var res = await apiRequest.UpdateUser(updateUser);
+
+        if (res != null && res.status)
+        {
+            userService.CurrenrUser = res.user;
+        }
+    }
+    private void Logout()
+    {
+        userService.LOGOUT();
+        Nav.NavigateTo("/login", forceLoad: true);
+    }
+}
+}

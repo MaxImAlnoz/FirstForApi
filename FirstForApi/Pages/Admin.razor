@@ -1,0 +1,409 @@
+﻿@page "/admin"
+@using FirstForApi.ApiRequests
+@using FirstForApi.ApiRequests.Model
+@using FirstForApi.ApiRequests.Services
+@inject NavigationManager Nav
+
+<PageTitle>Admin</PageTitle>
+
+@if (userService.CurrenrUser == null)
+{
+    <p>Сначала надо войти.</p>
+}
+else if (!userService.IsAdmin)
+{
+    <p>Нет доступа (только Admin).</p>
+}
+else
+{
+    <h1>Admin panel</h1>
+
+    <button type="button" @onclick="LoadUsers">Обновить</button>
+    <button type="button" @onclick="ToMovies">Показать список фильмов</button>
+    <p>@msg</p>
+
+    <table class="table table-bordered">
+        <thead class="alert-dark">
+            <tr>
+                <th>Id</th>
+                <th>Email</th>
+                <th>Password</th>
+                <th>Name</th>
+                <th>Description</th>
+                <th>Role_Id</th>
+                <th>Edit</th>
+                <th>Delete</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (users == null)
+            {
+                <tr><td colspan="6">Loading...</td></tr>
+            }
+            else if (!users.Any())
+            {
+                <tr><td colspan="6">No users</td></tr>
+            }
+            else
+            {
+                @if (isCreating)
+                {
+                    <tr>
+                        <td>New</td>
+                        <td><input @bind="addNewUser.Email" /></td>
+                        <td><input @bind="addNewUser.Password" /></td>
+                        <td><input @bind="addNewUser.Name" /></td>
+                        <td><input @bind="addNewUser.Description" /></td>
+                        <td><input type="number" @bind="addNewUser.Role_id" /></td>
+                        <td>
+                            <button @onclick="SaveAddNewUser">Save</button>
+                            <button @onclick="CancelEdit">Cancel</button>
+                        </td>
+
+                    </tr>
+                }
+                @foreach (var u in users)
+                {
+                    <tr>
+                        <td>@u.id_User</td>
+
+                        @if (editingId == u.id_User)
+                        {
+                            <td><input @bind="editUser.Email" /></td>
+                            <td><input @bind="editUser.Password" /></td>
+                            <td><input @bind="editUser.Name" /></td>
+                            <td><input @bind="editUser.Description" /></td>
+                            <td><input type="number" @bind="editUser.Role_id" /></td>
+                            <td>
+                                <button @onclick="SaveEdit">Save</button>
+                                <button @onclick="CancelEdit">Cancel</button>
+                            </td>
+
+                        }
+                        else
+                        {
+                            <td>@u.Email</td>
+                            <td>@u.Password</td>
+                            <td>@u.Name</td>
+                            <td>@u.Description</td>
+                            <td>@u.Role_Id</td>
+
+                            <td>
+                                <button @onclick="() => EditUser(u)">Edit</button>
+                            </td>
+
+                            <td>
+                                <button @onclick="() => Delete(u.id_User)">Delete</button>
+                            </td>
+                        }
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+    <button @onclick="AddNewUserAdmin">Добавить пользователя</button>
+}
+
+
+@code {
+    [Inject] private ApiRequest apiRequest { get; set; }
+    [Inject] private UserService userService { get; set; }
+    private AddNewUserRequest addNewUser = new AddNewUserRequest();
+    private int? editingId = null;
+    private UpdateUserRequest editUser = new UpdateUserRequest();
+    private List<User> users;
+    private string msg = "";
+    private bool isCreating = false;
+    private User newUser = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (userService.CurrenrUser == null)
+        {
+            Nav.NavigateTo("/login");
+            return;
+        }
+
+        if (!userService.IsAdmin) return;
+
+        await LoadUsers();
+    }
+    private void EditUser(User u)
+    {
+        editingId = u.id_User;
+
+        editUser = new UpdateUserRequest
+        {
+            id_User = u.id_User,
+            Email = u.Email,
+            Password = u.Password,
+            Name = u.Name,
+            Description = u.Description,
+            Role_id = u.Role_Id
+        };
+    }
+    private void CancelEdit()
+    {
+        editingId = null;
+        isCreating = false;
+    }
+    private async Task SaveEdit()
+    {
+        msg = "";
+
+        var res = await apiRequest.UpdateUser(editUser);
+
+        if (res != null && res.status)
+        {
+            msg = "Обновлено";
+            editingId = null;
+            await LoadUsers();
+        }
+        else
+        {
+            msg = "Ошибка обновления";
+        }
+    }
+
+    private async Task LoadUsers()
+    {
+        msg = "";
+        var res = await apiRequest.GetAllUsersAsync();
+
+        if (res != null && res.status && res.user != null)
+            users = res.user;
+        else
+        {
+            users = new List<User>();
+            msg = "Не удалось загрузить пользователей";
+        }
+    }
+
+    private async Task Delete(int id)
+    {
+        msg = "";
+
+        var res = await apiRequest.DeleteUserAsync(id);
+
+        if (res != null && res.status)
+        {
+            msg = "Удалено";
+            await LoadUsers();
+        }
+        else
+        {
+            msg = "Ошибка удаления";
+        }
+    }
+    private async Task AddNewUserAdmin()
+    {
+        msg = "";
+
+        isCreating = true;
+
+
+    }
+    private async Task SaveAddNewUser()
+    {
+        msg = "";
+
+        var res = await apiRequest.RegistrationAsync(addNewUser);
+
+        if (res != null && res.status)
+        {
+            msg = "Пользователь создан";
+            isCreating = false;
+            await LoadUsers();
+        }
+        else
+        {
+            msg = "Ошибка создания";
+        }
+    }
+
+    private async Task ToMovies()
+    {
+        Nav.NavigateTo("movies");
+    }
+
+}
+
+<style>
+    .bw-wrapper {
+        font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        min-height: 100vh;
+        background-color: #f4f4f4;
+        color: #000;
+        padding: 40px 20px;
+        box-sizing: border-box;
+    }
+
+    .bw-card {
+        background: #fff;
+        border: 2px solid #000;
+        padding: 2.5rem;
+        width: 100%;
+        max-width: 1200px;
+        margin: 0 auto;
+        box-shadow: 8px 8px 0px #000;
+        display: flex;
+        flex-direction: column;
+    }
+
+        .bw-card h1 {
+            margin: 0 0 2rem 0;
+            font-size: 2rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border-bottom: 2px solid #000;
+            padding-bottom: 10px;
+            text-align: left;
+        }
+
+    .admin-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+
+    .status-msg {
+        font-size: 0.9rem;
+        color: #d00;
+        font-weight: bold;
+        min-height: 20px;
+    }
+
+    .bw-table {
+        width: 100%;
+        border-collapse: collapse;
+        border: 2px solid #000;
+        font-size: 0.9rem;
+        margin-bottom: 20px;
+    }
+
+        .bw-table th {
+            background: #000;
+            color: #fff;
+            padding: 12px;
+            text-align: left;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            letter-spacing: 1px;
+            border: 1px solid #fff;
+        }
+
+        .bw-table td {
+            padding: 12px;
+            border: 1px solid #000;
+            vertical-align: middle;
+        }
+
+        .bw-table tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+
+        .bw-table tr:hover {
+            background-color: #eee;
+        }
+
+    .bw-input {
+        display: block;
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #000;
+        background: #fff;
+        font-size: 0.9rem;
+        box-sizing: border-box;
+        transition: all 0.2s ease;
+        border-radius: 0;
+        font-family: inherit;
+    }
+
+        .bw-input:focus {
+            outline: none;
+            background: #000;
+            color: #fff;
+            border-color: #000;
+        }
+
+        .bw-input::placeholder {
+            color: #666;
+        }
+
+        .bw-input:focus::placeholder {
+            color: #ccc;
+        }
+
+    .bw-btn {
+        padding: 12px 20px;
+        background: #000;
+        color: #fff;
+        border: 2px solid #000;
+        font-size: 0.9rem;
+        font-weight: bold;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        border-radius: 0;
+        margin-right: 5px;
+    }
+
+        .bw-btn:hover {
+            background: #fff;
+            color: #000;
+        }
+
+    .bw-btn-small {
+        padding: 8px 12px;
+        font-size: 0.8rem;
+    }
+
+    .bw-btn-danger:hover {
+        background: #000;
+        color: #fff;
+    }
+
+    .bw-btn-full {
+        width: 100%;
+        padding: 15px;
+        font-size: 1rem;
+        margin-top: 10px;
+    }
+
+    .admin-actions {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+    }
+
+    .table-label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: bold;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+    }
+
+    
+        .bw-card
+
+    {
+        padding: 1.5rem;
+    }
+
+    .bw-table {
+        display: block;
+        overflow-x: auto;
+        min-width: 800px;
+    }
+
+    .admin-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    }
+</style>

@@ -32,11 +32,10 @@
             <p class="msg-text">@msg</p>
 
             <button type="button" class="bw-btn" @onclick="Login">Sign In</button>
+            <a href="registration" class="bw-link">Sign up</a>
         </form>
 
-        <div class="register-link">
-            <p>Don't have an account? <a href="registration" class="bw-link-bold">Register</a></p>
-        </div>
+       
     </div>
 </div>
 
@@ -208,12 +207,12 @@
             userService.CurrenrUser = login.user;
             if (userService.IsAdmin)
             {
-                Nav.NavigateTo("registration");
+                Nav.NavigateTo("admin");
                 msg = "If";
             }
             else
             {
-                Nav.NavigateTo("registration");
+                Nav.NavigateTo("profile");
                 msg = "else";
             }
         }
